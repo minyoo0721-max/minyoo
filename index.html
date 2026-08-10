@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>드림카 브랜드 & 선호도 조사 플랫폼</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Result Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts Inter & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f6ff',
+                            100: '#e0edff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#0f172a',
+                            accent: '#f59e0b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Styles & Visual Depth */
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #0b0f19;
+            color: #f3f4f6;
+        }
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #a855f7 50%, #f43f5e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .gradient-bg-btn {
+            background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+        }
+        .gradient-bg-btn:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 100%);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- Navigation Bar -->
+    <header class="sticky top-0 z-50 glass-panel border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20">
+                <!-- Brand Logo -->
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('survey')">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl gradient-bg-btn flex items-center justify-center shadow-lg shadow-blue-500/20">
+                        <i class="fa-solid fa-car-side text-xl sm:text-2xl text-white"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl sm:text-2xl font-black tracking-tight text-white">DREAM<span class="gradient-text">DRIVE</span></span>
+                        <p class="text-xs text-gray-400 hidden sm:block">드림카 선호도 조사 & 실시간 통계</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Nav Tabs -->
+                <nav class="hidden md:flex space-x-2 bg-gray-900/80 p-1.5 rounded-xl border border-gray-800">
+                    <button onclick="switchTab('survey')" id="tab-btn-survey" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-white bg-blue-600 shadow">
+                        <i class="fa-solid fa-pen-to-square mr-2"></i>조사 참여하기
+                    </button>
+                    <button onclick="switchTab('results')" id="tab-btn-results" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-gray-400 hover:text-white hover:bg-gray-800">
+                        <i class="fa-solid fa-chart-pie mr-2"></i>결과 리포트 & 통계
+                    </button>
+                    <button onclick="switchTab('feed')" id="tab-btn-feed" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-gray-400 hover:text-white hover:bg-gray-800">
+                        <i class="fa-solid fa-list-ul mr-2"></i>드림카 피드
+                    </button>
+                    <button onclick="switchTab('card')" id="tab-btn-card" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-gray-400 hover:text-white hover:bg-gray-800">
+                        <i class="fa-solid fa-id-card mr-2"></i>내 드림카 카드
+                    </button>
+                </nav>
+
+                <!-- Actions / Quick Stats Badge -->
+                <div class="flex items-center space-x-3">
+                    <div class="hidden lg:flex items-center bg-gray-800/80 border border-gray-700 px-3 py-1.5 rounded-full text-xs text-gray-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
+                        실시간 총 참여: <strong id="header-total-count" class="ml-1 text-white font-bold">0</strong>명
+                    </div>
+                    <button onclick="resetToSampleData()" class="text-xs text-gray-400 hover:text-red-400 bg-gray-800 hover:bg-gray-700 px-3 py-2 rounded-lg transition border border-gray-700" title="샘플 데이터로 리셋">
+                        <i class="fa-solid fa-rotate-right mr-1"></i>데이터 리셋
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Bottom-Bar -->
+        <div class="md:hidden flex border-t border-gray-800 bg-gray-950 px-2 py-2 justify-around text-xs">
+            <button onclick="switchTab('survey')" id="mobile-tab-survey" class="flex flex-col items-center p-2 text-blue-500 font-bold">
+                <i class="fa-solid fa-pen-to-square text-base mb-1"></i>조사
+            </button>
+            <button onclick="switchTab('results')" id="mobile-tab-results" class="flex flex-col items-center p-2 text-gray-400">
+                <i class="fa-solid fa-chart-pie text-base mb-1"></i>통계결과
+            </button>
+            <button onclick="switchTab('feed')" id="mobile-tab-feed" class="flex flex-col items-center p-2 text-gray-400">
+                <i class="fa-solid fa-list-ul text-base mb-1"></i>피드
+            </button>
+            <button onclick="switchTab('card')" id="mobile-tab-card" class="flex flex-col items-center p-2 text-gray-400">
+                <i class="fa-solid fa-id-card text-base mb-1"></i>내 카
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+
+        <!-- ================= TAB 1: SURVEY FORM ================= -->
+        <section id="tab-content-survey" class="tab-content space-y-8">
+            <!-- Hero Banner -->
+            <div class="relative rounded-3xl overflow-hidden p-8 sm:p-12 glass-panel border border-blue-500/20 shadow-2xl">
+                <div class="absolute inset-0 bg-gradient-to-r from-blue-900/40 via-purple-900/20 to-transparent pointer-events-none"></div>
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 mb-4">
+                        <i class="fa-solid fa-fire mr-1.5"></i>2026 대한민국 드림카 트렌드
+                    </span>
+                    <h1 class="text-3xl sm:text-5xl font-black text-white leading-tight mb-4">
+                        당신의 마음을 흔드는<br><span class="gradient-text">단 하나의 드림카</span>는?
+                    </h1>
+                    <p class="text-gray-300 text-sm sm:text-base leading-relaxed mb-6">
+                        가격 선호도, 브랜드, 엔진/연료 타입부터 꿈꾸는 드라이브 코스까지!<br class="hidden sm:inline">
+                        설문에 참여하고 다른 이들의 드림카 분석 리포트를 확인해보세요.
+                    </p>
+                    <div class="flex flex-wrap gap-4 text-xs sm:text-sm text-gray-400">
+                        <div class="flex items-center"><i class="fa-solid fa-check text-emerald-400 mr-1.5"></i>소요시간 약 1분</div>
+                        <div class="flex items-center"><i class="fa-solid fa-check text-emerald-400 mr-1.5"></i>실시간 리포트 즉시 확인</div>
+                        <div class="flex items-center"><i class="fa-solid fa-check text-emerald-400 mr-1.5"></i>커스텀 인증카드 발급</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Container -->
+            <form id="dream-car-form" onsubmit="handleFormSubmit(event)" class="glass-panel p-6 sm:p-10 rounded-3xl space-y-8 shadow-xl">
+                <!-- Section 1: User Info -->
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-3 pb-3 border-b border-gray-800">
+                        <span class="w-8 h-8 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-bold text-sm">1</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-white">참여자 정보</h2>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">닉네임 / 이름 <span class="text-rose-500">*</span></label>
+                            <input type="text" id="input-nickname" required placeholder="예: 스피드레이서" 
+                                class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">연령대 <span class="text-rose-500">*</span></label>
+                            <select id="input-age" required class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                                <option value="">선택해주세요</option>
+                                <option value="10대">10대 이하</option>
+                                <option value="20대">20대</option>
+                                <option value="30대">30대</option>
+                                <option value="40대">40대</option>
+                                <option value="50대 이상">50대 이상</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Brand & Vehicle Selection -->
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-3 pb-3 border-b border-gray-800">
+                        <span class="w-8 h-8 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-bold text-sm">2</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-white">드림카 선택</h2>
+                    </div>
+
+                    <!-- Quick Brand Selector Grid -->
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-2">선호 브랜드 빠른 선택 <span class="text-rose-500">*</span></label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5" id="brand-selector-grid">
+                            <!-- Dynamically generated via JS or styled buttons -->
+                        </div>
+                        <input type="hidden" id="input-brand" required>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">상세 모델명 <span class="text-rose-500">*</span></label>
+                            <input type="text" id="input-model" required placeholder="예: 911 GT3 RS, 모델 S 플래드, G바겐" 
+                                class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">차종 카테고리 <span class="text-rose-500">*</span></label>
+                            <select id="input-category" required class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                                <option value="">차종을 선택하세요</option>
+                                <option value="슈퍼카/스포츠카">🏎️ 슈퍼카 / 스포츠카</option>
+                                <option value="SUV/RV">상 럭셔리 SUV / RV</option>
+                                <option value="세단/쿠페">🚘 럭셔리 세단 / 쿠페</option>
+                                <option value="하이퍼카">⚡ 하이퍼카 / 컨셉카</option>
+                                <option value="클래식/올드카">📻 클래식 / 올드카</option>
+                                <option value="기타">🚙 기타 차량</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Specs & Preferences -->
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-3 pb-3 border-b border-gray-800">
+                        <span class="w-8 h-8 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-bold text-sm">3</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-white">파워트레인 & 가격대</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">파워트레인 (연료 타입) <span class="text-rose-500">*</span></label>
+                            <select id="input-fuel" required class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                                <option value="">선택하세요</option>
+                                <option value="순수 전기(EV)">⚡ 순수 전기 (EV)</option>
+                                <option value="가솔린(고성능)">⛽ 가솔린 (고성능 내연기관)</option>
+                                <option value="하이브리드(HEV/PHEV)">🔋 하이브리드 (PHEV)</option>
+                                <option value="디젤/수소">💧 디젤 / 수소연료전지</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">예상 가격대 <span class="text-rose-500">*</span></label>
+                            <select id="input-price" required class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                                <option value="">선택하세요</option>
+                                <option value="1억원 미만">1억 원 미만</option>
+                                <option value="1억 ~ 2억원 미만">1억 원 ~ 2억 원 미만</option>
+                                <option value="2억 ~ 4억원 미만">2억 원 ~ 4억 원 미만</option>
+                                <option value="4억원 이상">4억 원 이상 (하이퍼급)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">드림 드라이브 코스 <span class="text-rose-500">*</span></label>
+                            <select id="input-drive-course" required class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                                <option value="">선택하세요</option>
+                                <option value="제주/해안도로 드라이브">🏖️ 제주 & 시원한 해안도로</option>
+                                <option value="도심 야경 레이싱">🌃 도심 속 밤의 빌딩 숲</option>
+                                <option value="서킷 & 트랙 실크로드">🏁 서킷 & 전문 트랙 레이싱</option>
+                                <option value="와인딩 와일드 국도">⛰️ 와인딩 와일드 와일드 코스</option>
+                                <option value="대륙 오프로드 차박">🏕️ 산악/오프로드 차박 캠핑</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Personal Reason & Color -->
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-3 pb-3 border-b border-gray-800">
+                        <span class="w-8 h-8 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-bold text-sm">4</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-white">매력 포인트 & 컬러</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">이 차를 선택한 가장 큰 이유 <span class="text-rose-500">*</span></label>
+                            <select id="input-reason" required class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                                <option value="">이유를 선택하세요</option>
+                                <option value="압도적인 디자인">🎨 압도적인 외관 디자인</option>
+                                <option value="폭발적인 주행성능">🚀 폭발적인 주행 성능 & 배기음</option>
+                                <option value="브랜드 가치 및 감성">👑 브랜드 유산 및 최고급 감성</option>
+                                <option value="첨단 하이테크 기술">🤖 최첨단 자율주행 및 테크</option>
+                                <option value="하드코어 하차감">🔥 극강의 하차감 & 존재감</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">가장 입히고 싶은 시그니처 외장 컬러 <span class="text-rose-500">*</span></label>
+                            <div class="flex items-center space-x-2 pt-1" id="color-picker-group">
+                                <button type="button" onclick="selectColor('#ef4444', '레이싱 레드')" class="color-btn w-9 h-9 rounded-full bg-red-500 ring-2 ring-transparent focus:ring-white transition" title="레이싱 레드"></button>
+                                <button type="button" onclick="selectColor('#000000', '팬텀 블랙')" class="color-btn w-9 h-9 rounded-full bg-black border border-gray-700 ring-2 ring-transparent focus:ring-white transition" title="팬텀 블랙"></button>
+                                <button type="button" onclick="selectColor('#ffffff', '펄 화이트')" class="color-btn w-9 h-9 rounded-full bg-white ring-2 ring-transparent focus:ring-blue-500 transition" title="펄 화이트"></button>
+                                <button type="button" onclick="selectColor('#3b82f6', '마이애미 블루')" class="color-btn w-9 h-9 rounded-full bg-blue-500 ring-2 ring-transparent focus:ring-white transition" title="마이애미 블루"></button>
+                                <button type="button" onclick="selectColor('#10b981', '애시드 그린')" class="color-btn w-9 h-9 rounded-full bg-emerald-500 ring-2 ring-transparent focus:ring-white transition" title="애시드 그린"></button>
+                                <button type="button" onclick="selectColor('#eab308', '메탈릭 골드')" class="color-btn w-9 h-9 rounded-full bg-yellow-500 ring-2 ring-transparent focus:ring-white transition" title="메탈릭 골드"></button>
+                                <span id="selected-color-name" class="text-xs text-gray-400 font-semibold ml-2">컬러를 선택하세요</span>
+                                <input type="hidden" id="input-color" required value="#ef4444">
+                                <input type="hidden" id="input-color-name" value="레이싱 레드">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1.5">한 줄 코멘트 (드림카에 대한 열정)</label>
+                        <input type="text" id="input-comment" placeholder="예: 언젠가 이 차를 타고 남해안을 달리는 것이 제 인생 최종 목표입니다!" 
+                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-4 border-t border-gray-800 flex justify-end">
+                    <button type="submit" class="gradient-bg-btn text-white font-bold px-8 py-4 rounded-xl shadow-lg hover:shadow-blue-500/25 transition-all transform hover:-translate-y-0.5 flex items-center text-base">
+                        <i class="fa-solid fa-paper-plane mr-2"></i>조사 제출 및 통계 보기
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ================= TAB 2: RESULTS & DASHBOARD ================= -->
+        <section id="tab-content-results" class="tab-content hidden space-y-8">
+            <!-- Results Header -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-2xl border border-gray-800">
+                <div>
+                    <span class="text-xs text-blue-400 font-semibold tracking-wider uppercase">Live Survey Analytics</span>
+                    <h2 class="text-2xl sm:text-3xl font-black text-white">드림카 설문 조사 결과 분석 리포트</h2>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">응답자들이 가장 열망하는 브랜드와 자동차 트렌드를 실시간으로 집계한 결과입니다.</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="exportToCSV()" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 text-xs px-3.5 py-2.5 rounded-xl font-medium transition flex items-center">
+                        <i class="fa-solid fa-download mr-1.5"></i>CSV 다운로드
+                    </button>
+                    <button onclick="renderAnalytics()" class="bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 text-xs px-3.5 py-2.5 rounded-xl font-medium transition flex items-center">
+                        <i class="fa-solid fa-arrows-rotate mr-1.5"></i>새로고침
+                    </button>
+                </div>
+            </div>
+
+            <!-- Top KPI Cards Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-card p-5 rounded-2xl border border-gray-800 relative overflow-hidden">
+                    <div class="text-gray-400 text-xs font-medium">총 조사 응답자</div>
+                    <div class="text-3xl font-black text-white mt-1" id="kpi-total-count">0 명</div>
+                    <div class="text-xs text-emerald-400 mt-2 flex items-center">
+                        <i class="fa-solid fa-arrow-trend-up mr-1"></i> 실시간 누적 집계 중
+                    </div>
+                    <i class="fa-solid fa-users absolute right-4 bottom-4 text-4xl text-gray-800 pointer-events-none"></i>
+                </div>
+
+                <div class="glass-card p-5 rounded-2xl border border-gray-800 relative overflow-hidden">
+                    <div class="text-gray-400 text-xs font-medium">1위 선호 브랜드</div>
+                    <div class="text-2xl font-black text-blue-400 mt-1 truncate" id="kpi-top-brand">-</div>
+                    <div class="text-xs text-gray-400 mt-2" id="kpi-top-brand-pct">최다 득표 브랜드</div>
+                    <i class="fa-solid fa-trophy absolute right-4 bottom-4 text-4xl text-amber-500/20 pointer-events-none"></i>
+                </div>
+
+                <div class="glass-card p-5 rounded-2xl border border-gray-800 relative overflow-hidden">
+                    <div class="text-gray-400 text-xs font-medium">대세 파워트레인</div>
+                    <div class="text-2xl font-black text-purple-400 mt-1 truncate" id="kpi-top-fuel">-</div>
+                    <div class="text-xs text-gray-400 mt-2" id="kpi-top-fuel-pct">가장 선호하는 구동계</div>
+                    <i class="fa-solid fa-bolt absolute right-4 bottom-4 text-4xl text-purple-500/20 pointer-events-none"></i>
+                </div>
+
+                <div class="glass-card p-5 rounded-2xl border border-gray-800 relative overflow-hidden">
+                    <div class="text-gray-400 text-xs font-medium">인기 1위 카테고리</div>
+                    <div class="text-2xl font-black text-emerald-400 mt-1 truncate" id="kpi-top-category">-</div>
+                    <div class="text-xs text-gray-400 mt-2">응답자들이 선택한 대표 차종</div>
+                    <i class="fa-solid fa-car absolute right-4 bottom-4 text-4xl text-emerald-500/20 pointer-events-none"></i>
+                </div>
+            </div>
+
+            <!-- Charts Row 1 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Brand Ranking Chart -->
+                <div class="glass-panel p-6 rounded-2xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-bold text-white flex items-center">
+                            <i class="fa-solid fa-crown text-amber-400 mr-2"></i>브랜드 선호도 Top 랭킹
+                        </h3>
+                        <span class="text-xs text-gray-400">득표수 순</span>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="chart-brands"></canvas>
+                    </div>
+                </div>
+
+                <!-- Fuel Type Breakdown -->
+                <div class="glass-panel p-6 rounded-2xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-bold text-white flex items-center">
+                            <i class="fa-solid fa-gas-pump text-blue-400 mr-2"></i>파워트레인 (연료) 점유율
+                        </h3>
+                        <span class="text-xs text-gray-400">비율 (%)</span>
+                    </div>
+                    <div class="h-64 relative flex items-center justify-center">
+                        <canvas id="chart-fuel"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row 2 -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Category Chart -->
+                <div class="glass-panel p-6 rounded-2xl space-y-4">
+                    <h3 class="text-base font-bold text-white flex items-center">
+                        <i class="fa-solid fa-layer-group text-purple-400 mr-2"></i>차종 카테고리 분포
+                    </h3>
+                    <div class="h-56 relative">
+                        <canvas id="chart-category"></canvas>
+                    </div>
+                </div>
+
+                <!-- Price Range Chart -->
+                <div class="glass-panel p-6 rounded-2xl space-y-4">
+                    <h3 class="text-base font-bold text-white flex items-center">
+                        <i class="fa-solid fa-won-sign text-emerald-400 mr-2"></i>선호 드림카 가격대
+                    </h3>
+                    <div class="h-56 relative">
+                        <canvas id="chart-price"></canvas>
+                    </div>
+                </div>
+
+                <!-- Reason Chart -->
+                <div class="glass-panel p-6 rounded-2xl space-y-4">
+                    <h3 class="text-base font-bold text-white flex items-center">
+                        <i class="fa-solid fa-heart text-rose-400 mr-2"></i>드림카 선택 핵심 이유
+                    </h3>
+                    <div class="h-56 relative">
+                        <canvas id="chart-reason"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: LIVE FEED & LIST ================= -->
+        <section id="tab-content-feed" class="tab-content hidden space-y-6">
+            <!-- Feed Control Bar -->
+            <div class="glass-panel p-5 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center space-x-2 w-full md:w-auto">
+                    <i class="fa-solid fa-list-check text-blue-400 text-xl"></i>
+                    <div>
+                        <h3 class="text-lg font-bold text-white">실시간 참여 드림카 목록</h3>
+                        <p class="text-xs text-gray-400">제출된 모든 사람들의 드림카 정보를 실시간으로 확인하세요.</p>
+                    </div>
+                </div>
+
+                <!-- Search & Filters -->
+                <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                    <div class="relative flex-grow md:w-64">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-500 text-xs"></i>
+                        <input type="text" id="feed-search-input" oninput="filterFeed()" placeholder="모델명, 닉네임, 브랜드 검색..." 
+                            class="w-full bg-gray-900 border border-gray-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <select id="feed-brand-filter" onchange="filterFeed()" class="bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                        <option value="ALL">전체 브랜드</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Submissions Grid Container -->
+            <div id="feed-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Dynamic Response Cards will be injected here -->
+            </div>
+
+            <!-- Empty State Placeholder -->
+            <div id="feed-empty" class="hidden text-center py-16 glass-panel rounded-2xl space-y-3">
+                <i class="fa-solid fa-car-tunnel text-5xl text-gray-600"></i>
+                <p class="text-gray-400 font-medium">검색 결과 또는 제출된 드림카 정보가 없습니다.</p>
+                <button onclick="switchTab('survey')" class="text-xs text-blue-400 underline">새로운 드림카 작성하러 가기</button>
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: MY DREAM CAR CARD ================= -->
+        <section id="tab-content-card" class="tab-content hidden space-y-6">
+            <div class="text-center max-w-xl mx-auto space-y-2 mb-6">
+                <span class="inline-block text-xs font-semibold px-3 py-1 bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded-full">
+                    <i class="fa-solid fa-award mr-1"></i>Digital Badge
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-white">나만의 드림카 인증카드</h2>
+                <p class="text-xs sm:text-sm text-gray-400">설문 제출 시 선택한 정보를 바탕으로 발급된 프리미엄 명예 카드입니다.</p>
+            </div>
+
+            <!-- Certificate Card Display -->
+            <div class="max-w-md mx-auto">
+                <div id="dream-card-element" class="relative rounded-3xl p-6 sm:p-8 overflow-hidden shadow-2xl transition-all duration-300 border border-white/20 bg-gradient-to-br from-slate-900 via-gray-900 to-blue-950">
+                    <!-- Subtle background decoration -->
+                    <div class="absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-blue-600/10 blur-2xl"></div>
+                    <div class="absolute -left-12 -top-12 w-48 h-48 rounded-full bg-purple-600/10 blur-2xl"></div>
+
+                    <!-- Card Header -->
+                    <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-ping"></span>
+                            <span class="text-xs font-bold tracking-widest text-gray-300 uppercase">DREAM CAR PASSPORT</span>
+                        </div>
+                        <span class="text-xs text-gray-500 font-mono" id="card-id">NO.#2026-0000</span>
+                    </div>
+
+                    <!-- Car & Brand Section -->
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-md" id="card-brand">
+                                PORSCHE
+                            </span>
+                            <span class="text-xs text-gray-400" id="card-age">30대</span>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-black text-white tracking-tight" id="card-model">
+                            Porsche 911 GT3 RS
+                        </h3>
+                        <p class="text-xs text-gray-400 italic" id="card-comment">"최고의 레이싱 서킷 감성을 데일리로 느끼다"</p>
+                    </div>
+
+                    <!-- Specs Badge Details -->
+                    <div class="grid grid-cols-2 gap-2.5 mb-6 text-xs">
+                        <div class="bg-black/40 p-2.5 rounded-xl border border-white/5">
+                            <span class="text-gray-500 block text-[10px]">파워트레인</span>
+                            <span class="text-white font-semibold" id="card-fuel">가솔린</span>
+                        </div>
+                        <div class="bg-black/40 p-2.5 rounded-xl border border-white/5">
+                            <span class="text-gray-500 block text-[10px]">가격대</span>
+                            <span class="text-emerald-400 font-semibold" id="card-price">2억 ~ 4억</span>
+                        </div>
+                        <div class="bg-black/40 p-2.5 rounded-xl border border-white/5">
+                            <span class="text-gray-500 block text-[10px]">드라이브 코스</span>
+                            <span class="text-purple-300 font-semibold truncate block" id="card-course">서킷 & 트랙</span>
+                        </div>
+                        <div class="bg-black/40 p-2.5 rounded-xl border border-white/5">
+                            <span class="text-gray-500 block text-[10px]">선택 이유</span>
+                            <span class="text-amber-300 font-semibold truncate block" id="card-reason">주행 성능</span>
+                        </div>
+                    </div>
+
+                    <!-- Card Footer & Owner Sign -->
+                    <div class="flex items-center justify-between border-t border-white/10 pt-4 text-xs">
+                        <div>
+                            <span class="text-gray-500 block text-[10px]">OWNER NICKNAME</span>
+                            <span class="text-white font-bold text-sm gradient-text" id="card-owner">스피드마스터</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 rounded-full border-2 border-white/20 flex items-center justify-center text-xs" id="card-color-badge" style="background-color: #ef4444;">
+                                <i class="fa-solid fa-car text-white"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Share Action Buttons -->
+                <div class="flex items-center justify-center space-x-3 mt-6">
+                    <button onclick="copyCardInfo()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white text-xs px-4 py-2.5 rounded-xl font-semibold transition flex items-center">
+                        <i class="fa-solid fa-copy mr-2 text-blue-400"></i>카드 요약 텍스트 복사
+                    </button>
+                    <button onclick="switchTab('survey')" class="gradient-bg-btn text-white text-xs px-4 py-2.5 rounded-xl font-semibold transition flex items-center">
+                        <i class="fa-solid fa-rotate mr-2"></i>다른 드림카로 다시 작성
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass-panel border-t border-gray-800 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-500 space-y-2">
+            <p>© 2026 DREAMDRIVE Analytics. All rights reserved.</p>
+            <p class="text-gray-600">본 페이지는 드림카 선호도 조사 및 결과 분석을 위해 구현된 대화형 웹 데모입니다.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <!-- Application Logic Script -->
+    <script>
+        // Preset Famous Automobile Brands
+        const BRANDS = [
+            { name: '포르쉐', en: 'Porsche', icon: 'fa-car-side', color: 'from-amber-600 to-red-600' },
+            { name: '페라리', en: 'Ferrari', icon: 'fa-bolt', color: 'from-red-600 to-rose-700' },
+            { name: '람보르기니', en: 'Lamborghini', icon: 'fa-gauge-high', color: 'from-yellow-500 to-amber-600' },
+            { name: '메르세데스-벤츠', en: 'Mercedes-Benz', icon: 'fa-star', color: 'from-gray-400 to-slate-600' },
+            { name: 'BMW', en: 'BMW', icon: 'fa-circle-dot', color: 'from-blue-500 to-indigo-600' },
+            { name: '제네시스', en: 'Genesis', icon: 'fa-shield-halved', color: 'from-stone-500 to-stone-700' },
+            { name: '테슬라', en: 'Tesla', icon: 'fa-bolt-lightning', color: 'from-red-500 to-rose-600' },
+            { name: '아우디', en: 'Audi', icon: 'fa-ring', color: 'from-slate-400 to-zinc-600' },
+            { name: '애스턴마틴', en: 'Aston Martin', icon: 'fa-crown', color: 'from-emerald-600 to-teal-800' },
+            { name: '맥라렌', en: 'McLaren', icon: 'fa-flag-checkered', color: 'from-orange-500 to-amber-600' },
+            { name: '롤스로이스', en: 'Rolls-Royce', icon: 'fa-gem', color: 'from-purple-800 to-indigo-950' },
+            { name: '기타 브랜드', en: 'Other', icon: 'fa-ellipsis', color: 'from-gray-600 to-gray-800' }
+        ];
+
+        // Default Mock Initial Data (if localstorage is empty)
+        const SAMPLE_RESPONSES = [
+            {
+                id: '2026-0001',
+                nickname: '서킷의지배자',
+                age: '30대',
+                brand: '포르쉐',
+                model: '911 GT3 RS',
+                category: '슈퍼카/스포츠카',
+                fuel: '가솔린(고성능)',
+                price: '2억 ~ 4억원 미만',
+                driveCourse: '서킷 & 트랙 실크로드',
+                reason: '폭발적인 주행성능',
+                color: '#ef4444',
+                colorName: '레이싱 레드',
+                comment: '자연흡기 RPM 사운드는 영원합니다.',
+                timestamp: new Date(Date.now() - 3600000 * 2).toISOString()
+            },
+            {
+                id: '2026-0002',
+                nickname: '테슬라홀릭',
+                age: '20대',
+                brand: '테슬라',
+                model: 'Model S Plaid',
+                category: '세단/쿠페',
+                fuel: '순수 전기(EV)',
+                price: '1억 ~ 2억원 미만',
+                driveCourse: '도심 야경 레이싱',
+                reason: '첨단 하이테크 기술',
+                color: '#3b82f6',
+                colorName: '마이애미 블루',
+                comment: '제로백 2.1초의 압도적 가속감!',
+                timestamp: new Date(Date.now() - 3600000 * 5).toISOString()
+            },
+            {
+                id: '2026-0003',
+                nickname: 'G바겐마니아',
+                age: '40대',
+                brand: '메르세데스-벤츠',
+                model: 'G63 AMG 에디션',
+                category: 'SUV/RV',
+                fuel: '가솔린(고성능)',
+                price: '2억 ~ 4억원 미만',
+                driveCourse: '대륙 오프로드 차박',
+                reason: '하드코어 하차감',
+                color: '#000000',
+                colorName: '팬텀 블랙',
+                comment: '각진 수직 라인의 압도적 감성',
+                timestamp: new Date(Date.now() - 3600000 * 12).toISOString()
+            },
+            {
+                id: '2026-0004',
+                nickname: '이탈리아황소',
+                age: '30대',
+                brand: '람보르기니',
+                model: '우라칸 테크니카',
+                category: '슈퍼카/스포츠카',
+                fuel: '가솔린(고성능)',
+                price: '4억원 이상',
+                driveCourse: '제주/해안도로 드라이브',
+                reason: '압도적인 디자인',
+                color: '#eab308',
+                colorName: '메탈릭 골드',
+                comment: '도로 위의 드림 그 자체입니다.',
+                timestamp: new Date(Date.now() - 3600000 * 24).toISOString()
+            },
+            {
+                id: '2026-0005',
+                nickname: '조용한드라이버',
+                age: '20대',
+                brand: '제네시스',
+                model: 'G90 블랙 에디션',
+                category: '세단/쿠페',
+                fuel: '하이브리드(HEV/PHEV)',
+                price: '1억 ~ 2억원 미만',
+                driveCourse: '도심 야경 레이싱',
+                reason: '브랜드 가치 및 감성',
+                color: '#000000',
+                colorName: '팬텀 블랙',
+                comment: '극강의 정숙성과 편안한 승차감',
+                timestamp: new Date(Date.now() - 3600000 * 30).toISOString()
+            },
+            {
+                id: '2026-0006',
+                nickname: '하이퍼러버',
+                age: '30대',
+                brand: '페라리',
+                model: '296 GTB',
+                category: '하이퍼카',
+                fuel: '하이브리드(HEV/PHEV)',
+                price: '4억원 이상',
+                driveCourse: '와인딩 와일드 국도',
+                reason: '폭발적인 주행성능',
+                color: '#ef4444',
+                colorName: '레이싱 레드',
+                comment: 'V6 터보와 전기의 완벽한 조화',
+                timestamp: new Date(Date.now() - 3600000 * 48).toISOString()
+            }
+        ];
+
+        // Global Chart Instances
+        let chartBrands = null;
+        let chartFuel = null;
+        let chartCategory = null;
+        let chartPrice = null;
+        let chartReason = null;
+
+        // Current Active Tab State
+        let currentTab = 'survey';
+
+        // Page Load Initializer
+        window.onload = function() {
+            initBrandGrid();
+            ensureLocalStorageData();
+            updateTotalCountBadges();
+            
+            // Pre-select first brand
+            selectBrand('포르쉐');
+
+            // Render Feed Data
+            renderFeed();
+            
+            // Show latest entry in Passport Card
+            const data = getSurveyData();
+            if (data.length > 0) {
+                updateCertificateCard(data[0]);
+            }
+        };
+
+        // Tab Switching Logic
+        function switchTab(tabName) {
+            currentTab = tabName;
+            
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            
+            // Show selected content
+            document.getElementById(`tab-content-${tabName}`).classList.remove('hidden');
+
+            // Update Tab Button Styles (Desktop)
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white', 'shadow');
+                btn.classList.add('text-gray-400');
+            });
+            const activeDesktopBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (activeDesktopBtn) {
+                activeDesktopBtn.classList.add('bg-blue-600', 'text-white', 'shadow');
+                activeDesktopBtn.classList.remove('text-gray-400');
+            }
+
+            // Update Mobile Nav
+            ['survey', 'results', 'feed', 'card'].forEach(t => {
+                const mobEl = document.getElementById(`mobile-tab-${t}`);
+                if (mobEl) {
+                    if (t === tabName) {
+                        mobEl.className = "flex flex-col items-center p-2 text-blue-500 font-bold";
+                    } else {
+                        mobEl.className = "flex flex-col items-center p-2 text-gray-400";
+                    }
+                }
+            });
+
+            // If switching to results tab, render charts
+            if (tabName === 'results') {
+                setTimeout(renderAnalytics, 50);
+            } else if (tabName === 'feed') {
+                renderFeed();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Initialize Quick Select Brand Cards Grid
+        function initBrandGrid() {
+            const container = document.getElementById('brand-selector-grid');
+            container.innerHTML = BRANDS.map(b => `
+                <button type="button" onclick="selectBrand('${b.name}')" id="brand-card-${b.name}" 
+                    class="brand-card glass-card p-3 rounded-2xl border border-gray-800 text-left transition hover:border-blue-500/50 flex items-center space-x-2.5 group">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br ${b.color} flex items-center justify-center text-white text-xs shadow-md shrink-0">
+                        <i class="fa-solid ${b.icon}"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-xs font-bold text-white group-hover:text-blue-400 truncate">${b.name}</div>
+                        <div class="text-[10px] text-gray-500 truncate">${b.en}</div>
+                    </div>
+                </button>
+            `).join('');
+
+            // Fill brand filter dropdown in feed
+            const brandFilter = document.getElementById('feed-brand-filter');
+            BRANDS.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b.name;
+                opt.textContent = b.name;
+                brandFilter.appendChild(opt);
+            });
+        }
+
+        // Handle Brand Selection in Form
+        function selectBrand(brandName) {
+            document.getElementById('input-brand').value = brandName;
+            document.querySelectorAll('.brand-card').forEach(el => {
+                el.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-900/30');
+            });
+            const selectedBtn = document.getElementById(`brand-card-${brandName}`);
+            if (selectedBtn) {
+                selectedBtn.classList.add('ring-2', 'ring-blue-500', 'bg-blue-900/30');
+            }
+        }
+
+        // Color Picker Logic
+        function selectColor(hex, name) {
+            document.getElementById('input-color').value = hex;
+            document.getElementById('input-color-name').value = name;
+            document.getElementById('selected-color-name').textContent = name;
+        }
+
+        // LocalStorage Data Management
+        function ensureLocalStorageData() {
+            if (!localStorage.getItem('dream_car_surveys')) {
+                localStorage.setItem('dream_car_surveys', JSON.stringify(SAMPLE_RESPONSES));
+            }
+        }
+
+        function getSurveyData() {
+            ensureLocalStorageData();
+            try {
+                return JSON.parse(localStorage.getItem('dream_car_surveys')) || [];
+            } catch (e) {
+                return SAMPLE_RESPONSES;
+            }
+        }
+
+        function saveSurveyItem(item) {
+            const data = getSurveyData();
+            data.unshift(item); // add to top
+            localStorage.setItem('dream_car_surveys', JSON.stringify(data));
+            updateTotalCountBadges();
+        }
+
+        function resetToSampleData() {
+            localStorage.setItem('dream_car_surveys', JSON.stringify(SAMPLE_RESPONSES));
+            updateTotalCountBadges();
+            showToast('데이터가 초기 샘플 상태로 리셋되었습니다.', 'info');
+            if (currentTab === 'results') renderAnalytics();
+            if (currentTab === 'feed') renderFeed();
+        }
+
+        function updateTotalCountBadges() {
+            const count = getSurveyData().length;
+            document.getElementById('header-total-count').textContent = count;
+            document.getElementById('kpi-total-count').textContent = count + ' 명';
+        }
+
+        // Handle Survey Form Submission
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const brand = document.getElementById('input-brand').value;
+            if (!brand) {
+                showToast('드림카 브랜드를 선택해주세요.', 'error');
+                return;
+            }
+
+            const nickname = document.getElementById('input-nickname').value.trim();
+            const age = document.getElementById('input-age').value;
+            const model = document.getElementById('input-model').value.trim();
+            const category = document.getElementById('input-category').value;
+            const fuel = document.getElementById('input-fuel').value;
+            const price = document.getElementById('input-price').value;
+            const driveCourse = document.getElementById('input-drive-course').value;
+            const reason = document.getElementById('input-reason').value;
+            const color = document.getElementById('input-color').value;
+            const colorName = document.getElementById('input-color-name').value;
+            const comment = document.getElementById('input-comment').value.trim() || '나만의 단 하나뿐인 드림카!';
+
+            const newEntry = {
+                id: '2026-' + String(Math.floor(1000 + Math.random() * 9000)),
+                nickname,
+                age,
+                brand,
+                model,
+                category,
+                fuel,
+                price,
+                driveCourse,
+                reason,
+                color,
+                colorName,
+                comment,
+                timestamp: new Date().toISOString()
+            };
+
+            saveSurveyItem(newEntry);
+            updateCertificateCard(newEntry);
+            
+            showToast('성공적으로 드림카 정보가 등록되었습니다!', 'success');
+
+            // Redirect to Passport Card & Results Tab
+            switchTab('card');
+        }
+
+        // Update Personal Certificate Card
+        function updateCertificateCard(entry) {
+            document.getElementById('card-id').textContent = 'NO.#' + entry.id;
+            document.getElementById('card-brand').textContent = entry.brand.toUpperCase();
+            document.getElementById('card-age').textContent = entry.age;
+            document.getElementById('card-model').textContent = entry.brand + ' ' + entry.model;
+            document.getElementById('card-comment').textContent = `"${entry.comment}"`;
+            document.getElementById('card-fuel').textContent = entry.fuel.split(' ')[0];
+            document.getElementById('card-price').textContent = entry.price;
+            document.getElementById('card-course').textContent = entry.driveCourse.split(' ')[1] || entry.driveCourse;
+            document.getElementById('card-reason').textContent = entry.reason;
+            document.getElementById('card-owner').textContent = entry.nickname;
+            
+            const colorBadge = document.getElementById('card-color-badge');
+            colorBadge.style.backgroundColor = entry.color;
+        }
+
+        // Copy Card Info Text
+        function copyCardInfo() {
+            const owner = document.getElementById('card-owner').textContent;
+            const car = document.getElementById('card-model').textContent;
+            const comment = document.getElementById('card-comment').textContent;
+            const text = `[DREAM DRIVE] ${owner}님의 드림카: ${car}\n${comment}\n당신의 드림카도 조사해보세요!`;
+
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('클립보드에 카드가 복사되었습니다.', 'success');
+                });
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('클립보드에 복사되었습니다.', 'success');
+            }
+        }
+
+        // Render Live Submissions Feed Tab
+        function renderFeed() {
+            const data = getSurveyData();
+            const grid = document.getElementById('feed-grid');
+            const empty = document.getElementById('feed-empty');
+            
+            const searchTerm = (document.getElementById('feed-search-input')?.value || '').toLowerCase();
+            const brandFilter = document.getElementById('feed-brand-filter')?.value || 'ALL';
+
+            const filtered = data.filter(item => {
+                const matchSearch = item.model.toLowerCase().includes(searchTerm) || 
+                                    item.nickname.toLowerCase().includes(searchTerm) || 
+                                    item.brand.toLowerCase().includes(searchTerm);
+                const matchBrand = (brandFilter === 'ALL') || (item.brand === brandFilter);
+                return matchSearch && matchBrand;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = filtered.map(item => `
+                <div class="glass-card p-5 rounded-2xl border border-gray-800 hover:border-gray-700 transition flex flex-col justify-between space-y-4">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
+                                ${item.brand}
+                            </span>
+                            <span class="text-[10px] text-gray-500">${formatDate(item.timestamp)}</span>
+                        </div>
+                        <h4 class="text-lg font-bold text-white">${item.model}</h4>
+                        <p class="text-xs text-gray-300 line-clamp-2 italic">"${item.comment}"</p>
+                    </div>
+
+                    <div class="space-y-3 pt-3 border-t border-gray-800 text-xs">
+                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="text-gray-400">구동계: <span class="text-gray-200">${item.fuel.split(' ')[0]}</span></div>
+                            <div class="text-gray-400">가격대: <span class="text-emerald-400">${item.price}</span></div>
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <div class="flex items-center space-x-1.5">
+                                <div class="w-3 h-3 rounded-full border border-white/20" style="background-color: ${item.color}"></div>
+                                <span class="text-gray-400 text-[11px]">${item.nickname} (${item.age})</span>
+                            </div>
+                            <button onclick='viewSpecificCard(${JSON.stringify(item)})' class="text-[11px] text-blue-400 hover:underline">
+                                인증카드 보기 →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterFeed() {
+            renderFeed();
+        }
+
+        function viewSpecificCard(item) {
+            updateCertificateCard(item);
+            switchTab('card');
+        }
+
+        function formatDate(isoStr) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr);
+            return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        // Analytics Dashboard Render Engine
+        function renderAnalytics() {
+            const data = getSurveyData();
+            if (data.length === 0) return;
+
+            // Calculate Frequencies
+            const brandCounts = {};
+            const fuelCounts = {};
+            const categoryCounts = {};
+            const priceCounts = {};
+            const reasonCounts = {};
+
+            data.forEach(item => {
+                brandCounts[item.brand] = (brandCounts[item.brand] || 0) + 1;
+                fuelCounts[item.fuel] = (fuelCounts[item.fuel] || 0) + 1;
+                categoryCounts[item.category] = (categoryCounts[item.category] || 0) + 1;
+                priceCounts[item.price] = (priceCounts[item.price] || 0) + 1;
+                reasonCounts[item.reason] = (reasonCounts[item.reason] || 0) + 1;
+            });
+
+            // Top KPI values
+            const topBrand = getTopKey(brandCounts);
+            const topFuel = getTopKey(fuelCounts);
+            const topCat = getTopKey(categoryCounts);
+
+            document.getElementById('kpi-top-brand').textContent = topBrand;
+            document.getElementById('kpi-top-brand-pct').textContent = `${brandCounts[topBrand]}표 (${Math.round(brandCounts[topBrand]/data.length*100)}%)`;
+
+            document.getElementById('kpi-top-fuel').textContent = topFuel.split(' ')[0];
+            document.getElementById('kpi-top-fuel-pct').textContent = `${fuelCounts[topFuel]}표 (${Math.round(fuelCounts[topFuel]/data.length*100)}%)`;
+
+            document.getElementById('kpi-top-category').textContent = topCat;
+
+            // Common Chart Options
+            const chartFontColor = '#94a3b8';
+            
+            // 1. Brand Chart (Bar)
+            const brandLabels = Object.keys(brandCounts);
+            const brandValues = Object.values(brandCounts);
+
+            if (chartBrands) chartBrands.destroy();
+            chartBrands = new Chart(document.getElementById('chart-brands'), {
+                type: 'bar',
+                data: {
+                    labels: brandLabels,
+                    datasets: [{
+                        label: '득표수',
+                        data: brandValues,
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        borderColor: '#3b82f6',
+                        borderWidth: 1,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: chartFontColor, font: { size: 10 } }, grid: { display: false } },
+                        y: { ticks: { color: chartFontColor, precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+
+            // 2. Fuel Doughnut Chart
+            if (chartFuel) chartFuel.destroy();
+            chartFuel = new Chart(document.getElementById('chart-fuel'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(fuelCounts),
+                    datasets: [{
+                        data: Object.values(fuelCounts),
+                        backgroundColor: ['#3b82f6', '#ef4444', '#a855f7', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: chartFontColor, boxWidth: 12, font: { size: 11 } } }
+                    }
+                }
+            });
+
+            // 3. Category Pie Chart
+            if (chartCategory) chartCategory.destroy();
+            chartCategory = new Chart(document.getElementById('chart-category'), {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(categoryCounts),
+                    datasets: [{
+                        data: Object.values(categoryCounts),
+                        backgroundColor: ['#f59e0b', '#06b6d4', '#8b5cf6', '#ec4899', '#64748b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: chartFontColor, boxWidth: 10, font: { size: 10 } } }
+                    }
+                }
+            });
+
+            // 4. Price Bar Chart
+            if (chartPrice) chartPrice.destroy();
+            chartPrice = new Chart(document.getElementById('chart-price'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(priceCounts),
+                    datasets: [{
+                        data: Object.values(priceCounts),
+                        backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                        borderColor: '#10b981',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: chartFontColor, font: { size: 9 } }, grid: { display: false } },
+                        y: { ticks: { color: chartFontColor, precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+
+            // 5. Reason Horizontal Bar Chart
+            if (chartReason) chartReason.destroy();
+            chartReason = new Chart(document.getElementById('chart-reason'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(reasonCounts),
+                    datasets: [{
+                        data: Object.values(reasonCounts),
+                        backgroundColor: 'rgba(244, 63, 94, 0.7)',
+                        borderColor: '#f43f5e',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: chartFontColor, precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        y: { ticks: { color: chartFontColor, font: { size: 10 } }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Helper to find key with max value
+        function getTopKey(obj) {
+            let maxKey = '-';
+            let maxVal = -1;
+            for (const k in obj) {
+                if (obj[k] > maxVal) {
+                    maxVal = obj[k];
+                    maxKey = k;
+                }
+            }
+            return maxKey;
+        }
+
+        // Export Data to CSV
+        function exportToCSV() {
+            const data = getSurveyData();
+            if (!data.length) {
+                showToast('다운로드할 데이터가 없습니다.', 'error');
+                return;
+            }
+
+            const headers = ['ID', '닉네임', '연령대', '브랜드', '모델명', '카테고리', '파워트레인', '가격대', '드라이브코스', '선택이유', '코멘트', '제출시간'];
+            const rows = data.map(item => [
+                item.id,
+                `"${item.nickname}"`,
+                `"${item.age}"`,
+                `"${item.brand}"`,
+                `"${item.model}"`,
+                `"${item.category}"`,
+                `"${item.fuel}"`,
+                `"${item.price}"`,
+                `"${item.driveCourse}"`,
+                `"${item.reason}"`,
+                `"${item.comment.replace(/"/g, '""')}"`,
+                `"${item.timestamp}"`
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `DreamCar_Survey_Results_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('CSV 데이터 파일 작성이 완료되었습니다.', 'success');
+        }
+
+        // Toast Message UI Helper
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgColor = 'bg-gray-800 border-gray-700 text-white';
+            let icon = 'fa-circle-info text-blue-400';
+            
+            if (type === 'success') {
+                bgColor = 'bg-emerald-950/90 border-emerald-500/50 text-emerald-100';
+                icon = 'fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                bgColor = 'bg-rose-950/90 border-rose-500/50 text-rose-100';
+                icon = 'fa-triangle-exclamation text-rose-400';
+            }
+
+            toast.className = `pointer-events-auto flex items-center space-x-3 px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${bgColor}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
